@@ -1,0 +1,135 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>🎄 Amigo secreto del Grinch</title>
+<meta name="robots" content="noindex, nofollow">
+<style>
+  :root { color-scheme: dark; --verde:#2ea043; --verde2:#7ee2a8; --rojo:#e5484d; }
+  * { box-sizing: border-box; }
+  body {
+    margin:0; min-height:100vh; display:grid; place-items:center; padding:22px;
+    background:
+      radial-gradient(880px 460px at 50% -8%, #14401f 0%, #0c1a12 48%, #060a08 100%);
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;
+    color:#e9efe9; -webkit-tap-highlight-color:transparent;
+  }
+  .card {
+    width:100%; max-width:440px; background:#101a13e0; border:1px solid #24402c;
+    border-radius:22px; padding:30px 24px 26px; text-align:center;
+    box-shadow:0 26px 64px #000a, inset 0 1px 0 #ffffff0d;
+  }
+  .gorro { font-size:48px; line-height:1; }
+  h1 { font-size:20px; margin:8px 0 14px; font-weight:700; color:var(--verde2); letter-spacing:.2px; }
+  .frase {
+    font-style:italic; font-size:14.5px; line-height:1.5; color:#cfe9d6;
+    background:#0b1f12; border-left:3px solid var(--verde);
+    border-radius:10px; padding:12px 14px; margin:0 0 22px; text-align:left;
+  }
+  .hola { font-size:17px; margin-bottom:14px; }
+  .hola b { color:var(--verde2); }
+  ul.pasos { list-style:none; margin:0 0 22px; padding:0; text-align:left; }
+  ul.pasos li {
+    font-size:14.5px; line-height:1.45; color:#b9c9be; padding:6px 0 6px 26px;
+    position:relative;
+  }
+  ul.pasos li:before { content:"🎁"; position:absolute; left:0; top:6px; font-size:13px; }
+  ul.pasos li b { color:#fff; }
+  button {
+    margin-top:14px; width:100%; padding:15px 18px; font-size:16px; font-weight:700;
+    border-radius:14px; border:0; cursor:pointer; color:#fff;
+    background:linear-gradient(180deg,#31b24d,#1f8b36); box-shadow:0 10px 22px #2ea04340;
+  }
+  button:active { transform:translateY(1px); }
+  button.ghost {
+    background:none; color:#8fa398; font-weight:600; font-size:14px;
+    box-shadow:none; padding:10px; margin-top:6px;
+  }
+  .aviso { font-size:14.5px; line-height:1.5; color:#ffd7a1; margin:6px 0 4px; }
+  .to { color:#a9bcae; font-size:15px; margin-top:22px; }
+  .name {
+    font-size:38px; font-weight:800; color:var(--verde2); margin:6px 0 4px;
+    word-break:break-word; animation:pop .45s cubic-bezier(.2,.9,.3,1.4);
+  }
+  @keyframes pop { from { transform:scale(.7); opacity:0 } to { transform:scale(1); opacity:1 } }
+  .note { color:#8b9c90; font-size:12.5px; margin-top:20px; line-height:1.55; }
+  .reserva { color:#6f8277; font-size:12px; margin-top:16px; }
+  .hidden { display:none !important; }
+</style>
+</head>
+<body>
+<div class="card">
+  <div class="gorro">🎅</div>
+  <h1>Amigo secreto del Grinch</h1>
+  <p class="frase">«El Grinch quiso espiar este sorteo… y el link se le apagó en las manos.»</p>
+
+  <div id="paso1">
+    <div class="hola">Hola, <b>Nicol</b></div>
+    <ul class="pasos">
+      <li>Ábrelo cuando estés sol@.</li>
+      <li>Verás a quién le regalas.</li>
+      <li><b>Se abre una sola vez.</b></li>
+      <li>No le cuentes a nadie. 🤫</li>
+    </ul>
+    <button id="b1">Abrir mi amigo secreto 🎁</button>
+  </div>
+
+  <div id="paso2" class="hidden">
+    <p class="aviso">⚠️ Última advertencia:<br>este link se apaga apenas lo veas.</p>
+    <button id="b2">Sí, mostrarlo 👀</button>
+    <button id="b3" class="ghost">Mejor no</button>
+  </div>
+
+  <div id="paso3" class="hidden">
+    <p class="to">Te toca regalarle a:</p>
+    <div class="name" id="nombre3">—</div>
+    <p class="note">Ya está: el link quedó apagado. 🕯️<br>Guárdalo en la cabeza y no lo repitas.</p>
+  </div>
+
+  <div id="paso4" class="hidden">
+    <p class="to">Este link ya se apagó.</p>
+    <p class="note">Alguien llegó antes que tú y encendió todas las luces del árbol. 🎄<br>
+    Si no fuiste tú, pídele a quien organizó el sorteo que te mande un link nuevo.</p>
+  </div>
+</div>
+
+<script>
+var APP="miny7zfo", SLOT="yezenxruucj7n5", B64="VmFsZXJpYQ==";
+var KEY="grinch-"+SLOT;
+var PASOS=["paso1","paso2","paso3","paso4"];
+
+function mostrar(id){
+  PASOS.forEach(function(p){document.getElementById(p).classList.add("hidden");});
+  document.getElementById(id).classList.remove("hidden");
+}
+function decodificar(b){
+  try{ return decodeURIComponent(escape(atob(b))); }catch(e){ return ""; }
+}
+
+// Si este mismo celular ya lo reveló, lo muestra al instante (sin gastar nada).
+try{
+  var guardado=localStorage.getItem(KEY);
+  if(guardado){ document.getElementById("nombre3").textContent=guardado; mostrar("paso3"); }
+}catch(e){}
+
+document.getElementById("b1").onclick=function(){ mostrar("paso2"); };
+document.getElementById("b3").onclick=function(){ mostrar("paso1"); };
+
+document.getElementById("b2").onclick=async function(){
+  var nombre=decodificar(B64);
+  try{
+    var r=await fetch("https://keyvalue.immanuel.co/api/KeyVal/GetValue/"+APP+"/"+SLOT+"?t="+Date.now(),{cache:"no-store"});
+    var v=(await r.text()).trim().replace(/^"+|"+$/g,"");
+    if(v){ mostrar("paso4"); return; }          // alguien ya lo abrió
+    await fetch("https://keyvalue.immanuel.co/api/KeyVal/UpdateValue/"+APP+"/"+SLOT+"/abierto",{method:"POST"});
+  }catch(e){
+    // Sin red: mostramos el nombre igual, para no dejar a la persona sin saber.
+  }
+  document.getElementById("nombre3").textContent=nombre;
+  try{ localStorage.setItem(KEY,nombre); }catch(e){}
+  mostrar("paso3");
+};
+</script>
+</body>
+</html>

@@ -1,0 +1,225 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>🎄 Tablero de deseos</title>
+<meta name="robots" content="noindex, nofollow">
+<style>
+  :root { color-scheme: dark; --verde:#2ea043; --verde2:#7ee2a8; --rojo:#e5484d; }
+  * { box-sizing:border-box; }
+  body {
+    margin:0; padding:22px 14px 60px; min-height:100vh;
+    background:radial-gradient(900px 500px at 50% -10%, #14401f 0%, #0c1a12 50%, #060a08 100%);
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif; color:#e9efe9;
+  }
+  .wrap { max-width:860px; margin:0 auto; }
+  header { text-align:center; margin-bottom:8px; }
+  .emoji { font-size:44px; }
+  h1 { font-size:22px; margin:6px 0 4px; color:var(--verde2); }
+  .frase { font-style:italic; font-size:13.5px; color:#9fb8a7; margin:0 auto 10px; max-width:460px; line-height:1.5; }
+  .regla {
+    display:inline-block; background:#13291a; border:1px solid #2b5237; color:#cfe9d6;
+    border-radius:12px; padding:9px 16px; font-size:14px; margin-bottom:6px;
+  }
+  .regla b { color:var(--verde2); }
+  .grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(250px,1fr)); gap:14px; margin-top:18px; }
+  .card {
+    background:#101a13e6; border:1px solid #24402c; border-radius:18px; padding:18px 16px;
+    display:flex; flex-direction:column;
+  }
+  .card h2 { font-size:17px; margin:0 0 10px; display:flex; align-items:center; gap:8px; }
+  .avatar { width:30px; height:30px; border-radius:50%; background:linear-gradient(135deg,#2ea043,#114e24);
+    display:grid; place-items:center; font-weight:800; font-size:14px; color:#fff; }
+  .items { list-style:none; margin:0 0 12px; padding:0; flex:1; }
+  .items li { font-size:14.5px; line-height:1.45; color:#d7e5da; padding:5px 0 5px 22px; position:relative; }
+  .items li:before { content:"🎁"; position:absolute; left:0; font-size:12px; }
+  .vacio { color:#7d8f83; font-size:13.5px; font-style:italic; padding:4px 0 12px; flex:1; }
+  .nota { font-size:12.5px; color:#f0b429; margin:0 0 12px; }
+  textarea {
+    width:100%; min-height:78px; background:#0a140d; color:#e9efe9; border:1px solid #2b5237;
+    border-radius:10px; padding:10px 12px; font-size:14px; font-family:inherit; resize:vertical;
+  }
+  textarea::placeholder { color:#5f7266; }
+  .fila { display:flex; gap:8px; margin-top:8px; }
+  input.nota { flex:1; background:#0a140d; color:#e9efe9; border:1px solid #2b5237;
+    border-radius:10px; padding:9px 12px; font-size:13px; }
+  button {
+    margin-top:10px; padding:11px 14px; font-size:14px; font-weight:700; border-radius:11px;
+    border:0; cursor:pointer; color:#fff; background:linear-gradient(180deg,#31b24d,#1f8b36);
+  }
+  button:active { transform:translateY(1px); }
+  .yo { font-size:11.5px; color:#8fa398; margin-top:6px; }
+  .estado { font-size:12.5px; margin-top:6px; min-height:16px; }
+  .estado.ok { color:var(--verde2); }
+  .estado.mal { color:var(--rojo); }
+  .barra { text-align:center; margin-top:20px; }
+  .refrescar { background:none; color:#8fa398; text-decoration:underline; font-weight:600;
+    font-size:13px; border:0; cursor:pointer; margin:0; padding:0; }
+  .pie { text-align:center; color:#6f8277; font-size:12px; margin-top:16px; line-height:1.5; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="emoji">🎄</div>
+    <h1>Tablero de deseos — Amigo secreto</h1>
+    <p class="frase">«Incluso el Grinch anota lo que quiere… aunque diga que no.»</p>
+    <div class="regla">Monto: <b>mínimo $10.000</b> · <b>máximo $20.000</b></div>
+  </header>
+
+  <div class="grid" id="grid"></div>
+
+  <div class="barra"><button class="refrescar" onclick="cargar()">↻ Actualizar tablero</button></div>
+  <p class="pie">Escribe solo en tu tarjeta. Si alguien edita, verás su cambio al actualizar.<br>
+  Máximo 3 regalos por persona (el cuadro es pequeño, como el presupuesto 😄).</p>
+</div>
+
+<script>
+var APP="7ejrs55m";
+var GENTE=["Valeria", "Trinidad", "Nicol", "Cristobal"];
+var STORE="https://keyvalue.immanuel.co/api/KeyVal";
+
+// El store rechaza ".", ":" y "\n" en el valor: se guarda todo en base64.
+function serial(items, nota){
+  var t = items.filter(function(x){return x.trim();})
+               .map(function(x){return x.trim().replace(/\|/g, "/").replace(/~/g, "-");}).join("|");
+  if (nota && nota.trim()) t += "~" + nota.trim().replace(/\|/g, "/");
+  t = t.slice(0, 120);
+  try { return t ? btoa(unescape(encodeURIComponent(t))) : "-"; } catch(e){ return "-"; }
+}
+function deserial(val){
+  if (!val || val === "-") return {items: [], nota: ""};
+  var t;
+  try { t = decodeURIComponent(escape(atob(val))); } catch(e){ t = val; }
+  var i = t.indexOf("~");
+  var parteNota = "";
+  if (i >= 0) { parteNota = t.slice(i + 1); t = t.slice(0, i); }
+  return { items: t ? t.split("|") : [], nota: parteNota };
+}
+
+async function guardar(persona, valor){
+  var url = STORE + "/UpdateValue/" + APP + "/deseos-" + persona + "/" + encodeURIComponent(valor || "-");
+  for (var intento = 0; intento < 3; intento++) {
+    try {
+      var r = await fetch(url, {method:"POST"});
+      if (r.ok) return;
+    } catch(e) {}
+    await new Promise(function(x){ setTimeout(x, 900); });
+  }
+  throw new Error("store sin respuesta");
+}
+
+async function leer(persona){
+  for (var intento = 0; intento < 3; intento++) {
+    try {
+      var r = await fetch(STORE + "/GetValue/" + APP + "/deseos-" + persona + "?t=" + Date.now(), {cache:"no-store"});
+      var t = (await r.text()).trim();
+      if (t.startsWith('"') && t.endsWith('"')) t = t.slice(1, -1);
+      return (t === '""' || t === "-") ? "" : t;
+    } catch(e) {
+      await new Promise(function(x){ setTimeout(x, 700); });
+    }
+  }
+  return null;  // sin respuesta: mantener lo que ya habia en pantalla
+}
+
+function tarjeta(p){
+  var el = document.getElementById("c-" + p);
+  return el;
+}
+
+function render(p, datos, editando){
+  var cont = document.getElementById("c-" + p);
+  var inicial = p.charAt(0).toUpperCase();
+  var head = '<h2><span class="avatar">' + inicial + '</span>' + p + '</h2>';
+  var cuerpo;
+  if (editando) {
+    var vals = datos.items.length ? datos.items : ["", "", ""];
+    while (vals.length < 3) vals.push("");
+    var cuerpo =
+      '<textarea id="ed-' + p + '" oninput="contar(&quot;' + p + '&quot;)" placeholder="Un regalo por línea, máximo 3. Ej:&#10;Gorra negra&#10;Set de stickers&#10;Chocolate amargo">' +
+      vals.join("\n") + '</textarea>' +
+      '<div class="yo" id="ct-' + p + '"></div>' +
+      '<div class="fila"><input class="nota" id="not-' + p + '" oninput="contar(&quot;' + p + '&quot;)" placeholder="Dato extra (opcional)" value="' +
+      (datos.nota || "").replace(/"/g, "") + '"></div>' +
+      '<button onclick="guardarYCerrar(&quot;' + p + '&quot;)">Guardar mis deseos 💾</button>';
+  } else {
+    if (datos.items.length) {
+      cuerpo = '<ul class="items">' + datos.items.map(function(x){
+        return "<li>" + x.replace(/</g, "&lt;") + "</li>"; }).join("") + "</ul>";
+    } else {
+      cuerpo = '<div class="vacio">Todavía no anotó nada 🌱</div>';
+    }
+    if (datos.nota) cuerpo += '<p class="nota">📌 ' + datos.nota.replace(/</g, "&lt;") + '</p>';
+    cuerpo += '<button onclick="editar(&quot;' + p + '&quot;)">Editar mis deseos ✏️</button>' +
+              '<div class="yo">' + (localStorage.getItem("yo") === p ? "Esta eres tú" : "") + '</div>';
+  }
+  cont.innerHTML = head + cuerpo + '<div class="estado" id="e-' + p + '"></div>';
+}
+
+var cache = {};
+
+async function cargar(){
+  for (const p of GENTE) {
+    try {
+      var raw = await leer(p);
+      if (raw === null) continue;  // store caido: conservar lo ultimo conocido
+      cache[p] = deserial(raw);
+      if (!document.getElementById("ed-" + p)) render(p, cache[p], false);
+    } catch (e) {
+      var el = document.getElementById("e-" + p);
+      if (el) { el.textContent = "No se pudo leer ✗"; el.className = "estado mal"; }
+    }
+  }
+}
+
+function editar(p){
+  localStorage.setItem("yo", p);
+  render(p, cache[p] || {items: [], nota: ""}, true);
+  contar(p);
+}
+
+function contar(p){
+  var ta = document.getElementById("ed-" + p);
+  var nt = document.getElementById("not-" + p);
+  if (!ta) return;
+  var largo = ta.value.replace(/\n/g, "|").length + (nt ? nt.value.length + 1 : 0);
+  var el = document.getElementById("ct-" + p);
+  if (!el) return;
+  el.textContent = largo <= 120
+    ? "Caracteres usados: " + largo + "/120"
+    : "⚠️ Vas sobre 120 caracteres: se cortará al guardar. Acorta un regalo.";
+  el.style.color = largo <= 120 ? "#8fa398" : "#f0b429";
+}
+
+async function guardarYCerrar(p){
+  var ta = document.getElementById("ed-" + p);
+  var items = ta.value.split("\n").slice(0, 3);
+  var nota = document.getElementById("not-" + p).value;
+  var valor = serial(items, nota);
+  var el = document.getElementById("e-" + p);
+  try {
+    await guardar(p, valor);
+    cache[p] = deserial(valor);
+    render(p, cache[p], false);
+    var e2 = document.getElementById("e-" + p);
+    e2.textContent = "¡Listo! Tus deseos quedaron publicados ✨";
+    e2.className = "estado ok";
+  } catch (err) {
+    el.textContent = "Error al guardar, intenta de nuevo ✗";
+    el.className = "estado mal";
+  }
+}
+
+(function init(){
+  var g = document.getElementById("grid");
+  g.innerHTML = GENTE.map(function(p){
+    return '<div class="card" id="c-' + p + '"><h2><span class="avatar">' +
+           p.charAt(0) + '</span>' + p + '</h2></div>';
+  }).join("");
+  cargar();
+})();
+</script>
+</body>
+</html>
